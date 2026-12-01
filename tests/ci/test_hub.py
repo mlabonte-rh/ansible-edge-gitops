@@ -148,14 +148,16 @@ def test_aap_login(openshift_dyn_client):
         Secret.get(
             dyn_client=openshift_dyn_client,
             namespace="ansible-automation-platform",
-            name="aap-admin-password"
+            name="aap-admin-password",
         ),
-        None
+        None,
     )
 
     assert aapsecret, "AAP secret not found"
 
-    aapsecret_decoded = base64.b64decode(aapsecret.instance.data["password"]).decode("utf-8")
+    aapsecret_decoded = base64.b64decode(aapsecret.instance.data["password"]).decode(
+        "utf-8"
+    )
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
@@ -186,4 +188,3 @@ def test_aap_login(openshift_dyn_client):
         finally:
             context.close()
             browser.close()
-
