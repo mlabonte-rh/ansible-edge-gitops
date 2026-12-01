@@ -139,25 +139,10 @@ def test_vm_status_hub(openshift_dyn_client):
     ["VP_HUBCONFIG"],
     indirect=True,
 )
-# @pytest.mark.skip(reason="Disabled pending fix")
 def test_aap_login(openshift_dyn_client):
     console_url = route_url(openshift_dyn_client, "openshift-console", "console")
     aap_url = route_url(openshift_dyn_client, "ansible-automation-platform", "aap")
     password = kubeadmin_password()
-
-    # os.environ["KUBECONFIG"] = os.getenv("VP_HUBCONFIG", "")
-
-    # # Get the AAP password via the script.
-    # for attempt in range(1, max_retries + 1):
-    #     result = subprocess.run(
-    #         ["bash", "../../pattern.sh", "../../scripts/ansible_get_credentials.sh"],
-    #         capture_output=True,
-    #         text=True,
-    #         check=False,
-    #     )
-    #     if result.returncode == 0:
-    #         break
-    #     time.sleep(delay)
 
     aapsecret = next(
         Secret.get(
@@ -168,9 +153,9 @@ def test_aap_login(openshift_dyn_client):
         None
     )
 
-    if aapsecret:
-        decoded_password = base64.b64decode(aapsecret.instance.data["password"]).decode("utf-8")
-        # logger.info(decoded_password)
+    assert aapsecret, "AAP secret not found"
+
+    aapsecret_decoded = base64.b64decode(aapsecret.instance.data["password"]).decode("utf-8")
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
@@ -192,7 +177,7 @@ def test_aap_login(openshift_dyn_client):
             # Log in to AAP
             page.goto(aap_url)
             page.get_by_role("textbox", name="Username").fill("admin")
-            page.get_by_role("textbox", name="Password").fill(decoded_password)
+            page.get_by_role("textbox", name="Password").fill(aapsecret_decoded)
             page.get_by_role("button", name="Log in").click()
 
             # Make sure login succeeded
